@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qwickygram</title>
+    <style>
+        :root {
+            --primary: #3390ec;
+            --bg: #1c1c1d;
+            --surface: #2c2c2e;
+            --text: #ffffff;
+            --error: #ff3b30;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Forms */
+        h1, h2 { text-align: center; margin-bottom: 20px; }
+        
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: none;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input, select {
+            background-color: var(--surface);
+            color: white;
+            outline: none;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #555; cursor: not-allowed; }
+
+        .avatar-upload {
+            width: 100px;
+            height: 100px;
+            background-color: var(--surface);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            border: 2px solid var(--primary);
+        }
+
+        .avatar-upload img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .phone-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .username-input {
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .error-msg {
+            color: var(--error);
+            font-size: 12px;
+            text-align: center;
+            height: 15px;
+        }
+
+        /* Chat List & Search */
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .search-bar input { margin: 0; background: transparent; }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: var(--surface);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 10px;
+            object-fit: cover;
+        }
+
+        .user-info div { font-weight: bold; }
+        .user-info span { color: var(--primary); font-size: 14px; }
+
+        /* Chat Room */
+        .chat-header {
+            display: flex;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .message.my {
+            align-self: flex-end;
+            background-color: var(--primary);
+        }
+
+        .message.other {
+            align-self: flex-start;
+            background-color: var(--surface);
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #333;
+        }
+
+        .back-btn {
+            background: transparent;
+            width: auto;
+            padding: 0 10px;
+            margin: 0 10px 0 0;
+            font-size: 24px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="screen-auth" class="screen active">
+        <h1>Qwickygram</h1>
+        <p style="text-align: center; color: #888;">Регистрация</p>
+
+        <div class="avatar-upload" onclick="document.getElementById('avatarInput').click()">
+            <img id="avatarPreview" src="https://cdn-icons-png.flaticon.com/512/847/847969.png" alt="Avatar">
+        </div>
+        <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+
+        <label>Генерация номера:</label>
+        <div class="phone-group">
+            <select id="countryCode" style="width: 30%;">
+                <option value="+375">🇧🇾 +375</option>
+                <option value="+7">🇷🇺 +7</option>
+                <option value="+380">🇺🇦 +380</option>
+            </select>
+            <input type="text" id="generatedPhone" readonly placeholder="Номер появится здесь">
+        </div>
+        <button onclick="generatePhone()" style="background: #444; margin-top: 0;">🎲 Сгенерировать</button>
+
+        <input type="text" id="firstName" placeholder="Имя (обязательно)">
+        <input type="text" id="lastName" placeholder="Фамилия (необязательно)">
+        
+        <label style="font-size: 12px; color: #888; margin-top: 10px; display:block;">Username (мин. 5 букв)</label>
+        <input type="text" id="username" class="username-input" placeholder="@username" oninput="checkUsernameInput()">
+        <div id="usernameError" class="error-msg"></div>
+
+        <button id="btnRegister" onclick="registerUser()" disabled>Создать аккаунт</button>
+    </div>
+
+    <div id="screen-main" class="screen">
+        <div class="search-bar">
+            <span>🔍</span>
+            <input type="text" id="searchInput" placeholder="Поиск по @username..." oninput="searchUsers()">
+        </div>
+        
+        <h2>Чаты / Люди</h2>
+        <div id="usersList">
+            <p style="text-align: center; color: #666;">Введите @username для поиска...</p>
+        </div>
+    </div>
+
+    <div id="screen-chat" class="screen">
+        <div class="chat-header">
+            <button class="back-btn" onclick="showScreen('screen-main')">←</button>
+            <img id="chatHeaderAvatar" class="user-avatar" src="">
+            <div id="chatHeaderName" style="font-weight: bold;">User</div>
+        </div>
+        
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <div class="chat-input-area">
+            <input type="text" id="msgInput" placeholder="Сообщение...">
+            <button onclick="sendMessage()" style="width: 50px;">➤</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getDatabase, ref, set, get, child, onValue, push, serverTimestamp, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+    // --- CONFIGURATION ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyD6Anms8Bb_TYM2LQq7KYr29o0_WhdT1rc",
+      authDomain: "qwickygram.firebaseapp.com",
+      databaseURL: "https://qwickygram-default-rtdb.firebaseio.com",
+      projectId: "qwickygram",
+      storageBucket: "qwickygram.firebasestorage.app",
+      messagingSenderId: "845198175020",
+      appId: "1:845198175020:web:0704962408fe2d43831a89",
+      measurementId: "G-WT5Z0VYWEK"
+    };
+
+    // Init Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // --- GLOBAL VARIABLES ---
+    let myUser = null;
+    let currentChatPartner = null;
+    let avatarBase64 = "https://cdn-icons-png.flaticon.com/512/847/847969.png"; // Default
+
+    // --- REGISTRATION LOGIC ---
+
+    // 1. Generate Phone
+    window.generatePhone = () => {
+        const code = document.getElementById('countryCode').value;
+        // Generate 7 to 10 random digits
+        let randomPart = "";
+        for(let i=0; i<9; i++) randomPart += Math.floor(Math.random() * 10);
+        document.getElementById('generatedPhone').value = code + randomPart;
+    }
+
+    // 2. Avatar Handling
+    document.getElementById('avatarInput').addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                avatarBase64 = e.target.result;
+                document.getElementById('avatarPreview').src = avatarBase64;
+            }
+            reader.readAsDataURL(this.files[0]);
+        }
+    });
+
+    // 3. Username Validation
+    window.checkUsernameInput = async () => {
+        let val = document.getElementById('username').value;
+        const btn = document.getElementById('btnRegister');
+        const err = document.getElementById('usernameError');
+
+        // Ensure starts with @
+        if(!val.startsWith('@')) {
+            val = '@' + val.replace(/@/g, '');
+            document.getElementById('username').value = val;
+        }
+
+        if(val.length < 6) { // @ + 5 letters
+            err.textContent = "Минимум 5 букв после @";
+            btn.disabled = true;
+            return;
+        }
+
+        // Check DB for uniqueness
+        const usernameClean = val.toLowerCase();
+        const snapshot = await get(child(ref(db), `usernames/${usernameClean.replace('@','')}`));
+        
+        if (snapshot.exists()) {
+            err.textContent = "Ошибка: Такой Username уже занят!";
+            btn.disabled = true;
+        } else {
+            err.textContent = "";
+            btn.disabled = false;
+        }
+    }
+
+    // 4. Register
+    window.registerUser = async () => {
+        const phone = document.getElementById('generatedPhone').value;
+        const fname = document.getElementById('firstName').value;
+        const lname = document.getElementById('lastName').value;
+        const username = document.getElementById('username').value.toLowerCase();
+
+        if(!phone || !fname || !username) {
+            alert("Заполните обязательные поля!");
+            return;
+        }
+
+        const userId = "user_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        
+        const userData = {
+            id: userId,
+            phone: phone,
+            firstName: fname,
+            lastName: lname,
+            username: username,
+            avatar: avatarBase64
+        };
+
+        try {
+            // Save user profile
+            await set(ref(db, 'users/' + userId), userData);
+            // Reserve username
+            await set(ref(db, 'usernames/' + username.replace('@', '')), userId);
+            
+            // Save to local storage
+            localStorage.setItem('qwicky_user', JSON.stringify(userData));
+            myUser = userData;
+            
+            alert("Регистрация успешна!");
+            showScreen('screen-main');
+        } catch (e) {
+            console.error(e);
+            alert("Ошибка сети или базы данных.");
+        }
+    }
+
+    // --- MAIN SCREEN LOGIC ---
+
+    // Search users
+    window.searchUsers = async () => {
+        const queryText = document.getElementById('searchInput').value.toLowerCase().trim();
+        const list = document.getElementById('usersList');
+        list.innerHTML = "";
+
+        if(queryText.length < 2) return;
+
+        // Fetch all users (not efficient for huge apps, but ok for demo)
+        const snapshot = await get(ref(db, 'users'));
+        if(snapshot.exists()) {
+            snapshot.forEach(childSnap => {
+                const u = childSnap.val();
+                if(u.id === myUser.id) return; // Don't show myself
+
+                if(u.username.includes(queryText) || u.firstName.toLowerCase().includes(queryText)) {
+                    const el = document.createElement('div');
+                    el.className = 'user-item';
+                    el.onclick = () => openChat(u);
+                    el.innerHTML = `
+                        <img src="${u.avatar}" class="user-avatar">
+                        <div class="user-info">
+                            <div>${u.firstName} ${u.lastName}</div>
+                            <span>${u.username}</span>
+                        </div>
+                    `;
+                    list.appendChild(el);
+                }
+            });
+        }
+    }
+
+    // --- CHAT LOGIC ---
+
+    let messagesUnsubscribe = null;
+
+    window.openChat = (partner) => {
+        currentChatPartner = partner;
+        
+        // UI Update
+        document.getElementById('chatHeaderName').textContent = partner.firstName;
+        document.getElementById('chatHeaderAvatar').src = partner.avatar;
+        document.getElementById('chatMessages').innerHTML = '<div style="text-align:center; padding:20px; color:#666;">Загрузка...</div>';
+        
+        showScreen('screen-chat');
+
+        // Determine Chat ID (unique for pair)
+        const ids = [myUser.id, partner.id].sort();
+        const chatId = ids[0] + "_" + ids[1];
+
+        // Load Messages
+        const chatRef = ref(db, 'chats/' + chatId);
+        
+        // Detach old listener
+        if(messagesUnsubscribe) messagesUnsubscribe();
+
+        // Listen for new messages
+        messagesUnsubscribe = onValue(chatRef, (snapshot) => {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = "";
+            
+            if(snapshot.exists()) {
+                const msgs = snapshot.val();
+                // Convert object to array
+                Object.values(msgs).forEach(msg => {
+                    const div = document.createElement('div');
+                    const isMe = msg.senderId === myUser.id;
+                    div.className = `message ${isMe ? 'my' : 'other'}`;
+                    div.textContent = msg.text;
+                    container.appendChild(div);
+                });
+                // Scroll to bottom
+                container.scrollTop = container.scrollHeight;
+            } else {
+                container.innerHTML = '<div style="text-align:center; padding:20px; color:#666;">Начните общение!</div>';
+            }
+        });
+    }
+
+    window.sendMessage = () => {
+        const input = document.getElementById('msgInput');
+        const text = input.value.trim();
+        if(!text || !currentChatPartner) return;
+
+        const ids = [myUser.id, currentChatPartner.id].sort();
+        const chatId = ids[0] + "_" + ids[1];
+
+        push(ref(db, 'chats/' + chatId), {
+            senderId: myUser.id,
+            text: text,
+            timestamp: serverTimestamp()
+        });
+
+        input.value = "";
+    }
+
+    // --- UTILS ---
+    
+    // Auto-login check
+    window.onload = () => {
+        const stored = localStorage.getItem('qwicky_user');
+        if(stored) {
+            myUser = JSON.parse(stored);
+            showScreen('screen-main');
+        }
+    }
+
+    // Helper to switch screens
+    window.showScreen = (id) => {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'screen-main') {
+            // Reset search
+            document.getElementById('searchInput').value = '';
+            document.getElementById('usersList').innerHTML = '<p style="text-align: center; color: #666;">Введите @username для поиска...</p>';
+        }
+    }
+
+</script>
+
+</body>
+</html>
